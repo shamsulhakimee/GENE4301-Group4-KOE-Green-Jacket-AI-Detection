@@ -13,10 +13,11 @@ mode: train
 # Training length
 epochs: 150
 patience: 30          # stop early if validation mAP hasn't improved for 30 epochs
-imgsz: 640
+imgsz: 1280          # CCTV whole-room view: people at the back are small (docs/profiling.md 1.4)
 
-# Hardware — 4 GB VRAM: keep batch at 8. If you get "CUDA out of memory", drop to 4.
-batch: 8
+# Hardware — 4 GB VRAM at imgsz 1280: start at batch 4; if "CUDA out of memory" or very slow
+# epochs (memory spilling into system RAM), use batch 2. Not yet tested with the real dataset.
+batch: 4
 workers: 2            # Windows data-loader workers; raise only if the GPU sits idle
 device: 0             # first NVIDIA GPU
 cache: false          # "ram" speeds up epochs if the laptop has spare RAM
@@ -30,7 +31,8 @@ name: v1_yolov8n
 exist_ok: false
 
 # Augmentation (applied on the fly during training — none is applied in Roboflow)
-hsv_h: 0.01           # keep hue shifts small: the jacket's exact green matters vs. other green clothing
+hsv_h: 0.01           # small hue shifts: teal clothing overlaps the jacket's hue (docs/profiling.md 2.3).
+                      # Real day/fluorescent photos cover lighting drift; widen only after on-site colour measurements
 hsv_s: 0.5
 hsv_v: 0.4            # brightness: workshop lighting varies
 degrees: 5.0

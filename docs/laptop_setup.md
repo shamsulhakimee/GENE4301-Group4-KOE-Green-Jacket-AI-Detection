@@ -46,8 +46,10 @@ yolo detect train cfg=configs/train.yaml
 - Plug the laptop in and close other GPU-heavy apps while training.
 
 **GTX 1650 notes**
-- `batch: 8` is set for 4 GB VRAM. If you see `CUDA out of memory`, use `batch: 4`.
-- Ultralytics checks mixed precision (AMP) at startup and turns it off by itself if the GPU gives bad results with it. Leave that check on.
+- Training runs at `imgsz: 1280` because students at the back of the workshop are small in the CCTV view (see `docs/profiling.md`).
+  `batch: 4` is the starting point for 4 GB VRAM. If you see `CUDA out of memory`, or epochs become very slow (Windows spills GPU memory into system RAM), use `batch: 2`.
+- Ultralytics checks mixed precision (AMP) at startup. On the GTX 1650 it reports the check failed and trains in full precision instead. That is expected, and it means training uses more memory.
+- Close other apps that use the GPU (browser, video calls) to free memory before training.
 - `workers: 2` avoids Windows data-loader problems. If the GPU utilisation shown in `nvidia-smi` stays low, try 4.
 
 ## 4. Evaluate
@@ -79,7 +81,9 @@ python scripts/run_detector.py
 | Labels flicker between PASS and FAIL | Raise `smoothing_frames` |
 | PASS/FAIL reacts too slowly | Lower `smoothing_frames` |
 | A jacket counts for the wrong person in a group | Raise `min_jacket_overlap` |
-| Low FPS | Try `half: true`; lower `width`/`height` to 960x540; check the laptop is on mains power |
+| Students at the back not detected | Keep `imgsz: 1280`; lower `person_conf` slightly; reduce camera tilt; consider a second camera |
+| Short FAILs while a student turns away or is hidden | Raise `smoothing_frames`; alerts should only fire after `alert_after_seconds` |
+| Low FPS | A few FPS is enough for room monitoring. If it drops below ~2, check mains power and close other GPU apps. FP16 (`half`) gave no speed-up on the GTX 1650 |
 
 ## 7. Troubleshooting
 
@@ -87,5 +91,7 @@ python scripts/run_detector.py
 | :--- | :--- |
 | `check_setup.py` says CUDA not found | PyTorch is the CPU build. Reinstall with the CUDA index URL (step 1.3) |
 | Webcam won't open | Close other apps using it (Teams, Zoom, Camera); try `--source 1` |
+| Webcam disconnects on a long cable | Use an active (powered) USB extension for a high-mounted camera |
+| Rolling dark bands in the image | Set the webcam's power-line frequency to 50 Hz (fluorescent flicker) |
 | `No module named 'lap'` | `pip install -r requirements.txt` (needed for person tracking) |
 | Training very slow | Confirm `device: 0` and that `nvidia-smi` shows Python using the GPU |

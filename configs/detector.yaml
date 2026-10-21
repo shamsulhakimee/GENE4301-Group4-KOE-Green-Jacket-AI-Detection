@@ -4,19 +4,23 @@
 jacket_model: models/koe_jacket_best.pt  # copy runs/koe_jacket/<run>/weights/best.pt here
 person_model: yolov8n.pt                 # COCO-pretrained; class 0 = person (auto-downloads)
 
-# Camera
+# Camera — CCTV-style view of the whole workshop (docs/profiling.md 1.4)
 source: 0            # webcam index, or a path to a video file
-width: 1280
-height: 720
+width: 1920
+height: 1080
 
 # Inference
 device: 0            # NVIDIA GPU; falls back to CPU if CUDA is unavailable
-imgsz: 640
-half: false          # FP16 inference; try true for extra speed once results are verified
+imgsz: 1280          # small, distant students need the larger input size
+half: false          # FP16 gave no speed-up on the GTX 1650
 jacket_conf: 0.50    # raise if green shirts are flagged as jackets, lower if jackets are missed
 person_conf: 0.40
 iou: 0.45
 
 # PASS/FAIL rule
 min_jacket_overlap: 0.5  # share of the jacket box that must lie inside the person box
-smoothing_frames: 10     # majority vote over the last N frames per tracked person
+smoothing_frames: 15     # majority vote over the last N frames per tracked person
+
+# Planned (not yet implemented in run_detector.py): workshop-monitoring alerts
+alert_after_seconds: 10  # a student shown FAIL continuously this long raises a NO-JACKET alert
+log_dir: logs            # alert events as CSV (time, track ID) — no images stored

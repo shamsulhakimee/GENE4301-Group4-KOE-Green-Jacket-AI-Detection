@@ -1,5 +1,5 @@
 # KOE Green Jacket PPE Detection System
-### Real-time workshop-entrance PPE check, running locally on a laptop GPU
+### Real-time PPE monitoring of the whole workshop (CCTV view), running locally on a laptop GPU
 
 [![Model: YOLOv8n](https://img.shields.io/badge/Model-YOLOv8n%20%7C%20YOLO11n-2563eb.svg)](https://github.com/ultralytics/ultralytics)
 [![Runtime: CUDA](https://img.shields.io/badge/Runtime-Laptop%20NVIDIA%20GPU%20(CUDA)-16a34a.svg)](https://pytorch.org/get-started/locally/)
@@ -10,11 +10,13 @@
 
 ## Summary
 
-Students entering KOE (Kulliyyah of Engineering) workshops and labs must wear the **KOE Green Jacket**, the department's mandatory workshop jacket. This project builds an AI system that watches the entrance through a USB webcam and marks every person in view as **PASS** (wearing the jacket) or **FAIL** (not wearing it), in real time.
+Students entering KOE (Kulliyyah of Engineering) workshops and labs must wear the **KOE Green Jacket**, the department's mandatory workshop jacket. This project builds an AI system that watches the **whole workshop from a CCTV-style camera position**: high up, looking across the room. It marks every student in view as **PASS** (wearing the jacket) or **FAIL** (not wearing it), continuously throughout the session. Students who take the jacket off after entering are caught too, which a camera at the door would miss.
 
-Everything runs **locally on a laptop with an NVIDIA GPU**. No cloud service and no extra hardware are needed. The model is also trained on the same laptop.
+Everything runs **locally on a laptop with an NVIDIA GPU**, connected to a USB webcam mounted in the workshop. No cloud service and no extra hardware are needed. The model is also trained on the same laptop.
 
 **Development laptop:** NVIDIA GeForce GTX 1650 (4 GB VRAM), Windows 11, PyTorch with CUDA.
+
+**Site & object profile:** [docs/profiling.md](docs/profiling.md) covers the lighting (fluorescent + daylight), camera mounting and coverage calculations, the jacket's measured colour (teal green, hue ≈ 178°, no reflective strips) and the expected occlusions.
 
 ### How it decides PASS / FAIL
 
@@ -23,7 +25,11 @@ Two YOLO models run on every frame:
 1. **Person detector**: a standard YOLOv8n pretrained on COCO. It finds and tracks every person and needs no training from us.
 2. **Jacket detector**: a YOLOv8n that we train on one class, `KOE_Green_Jacket`.
 
-A person is **PASS** when a detected jacket lies inside their body box, otherwise **FAIL**. To stop the label flickering, the decision is a majority vote over the last 10 frames for each tracked person.
+A person is **PASS** when a detected jacket lies inside their body box, otherwise **FAIL**. To stop the label flickering, the decision is a majority vote over the last 15 frames for each tracked person.
+
+**Planned (Lead A, Weeks 9–12):** a student who stays FAIL for more than 10 seconds raises a **NO-JACKET alert** on screen, and the event is logged to a CSV file (time and track ID, no images). Brief FAILs, such as someone turning away or being hidden behind a machine, therefore don't trigger alerts.
+
+Both models run at input size **1280**, because students at the back of the room are small in the frame (see [profiling](docs/profiling.md#14-camera-mounting-cctv-view)).
 
 This design means the dataset team only draws boxes around jackets. A jacket-only model on its own could not flag people *without* a jacket, because there would be nothing to detect.
 
@@ -38,10 +44,11 @@ These are **targets, not results**. The "Measured" column is filled in only from
 | Jacket detector mAP@0.5 | ≥ 0.90 | ≥ 0.85 | — | `yolo detect val ... split=test` on the held-out test set |
 | Jacket detector precision | ≥ 0.90 | ≥ 0.85 | — | same command |
 | Jacket detector recall | ≥ 0.90 | ≥ 0.85 | — | same command |
-| Correct PASS/FAIL decisions at the entrance | ≥ 90% | ≥ 85% | — | scripted entrance trials (see [Testing](#entrance-trials)) |
-| Green-shirt false PASS rate | ≤ 5% | ≤ 10% | — | entrance trials with people in plain green clothing |
-| End-to-end speed on the GTX 1650 (both models) | ≥ 20 FPS | ≥ 12 FPS | — | FPS counter in `run_detector.py` |
-| People handled at once | 5 | 3 | — | group entrance trials |
+| Correct PASS/FAIL status per student | ≥ 90% | ≥ 85% | — | workshop trial sessions (see [Testing](#workshop-trials)) |
+| Teal / green clothing false PASS rate | ≤ 5% | ≤ 10% | — | trial sessions with students in teal and green clothing |
+| No-jacket alert raised after jacket removed | ≤ 15 s | ≤ 30 s | — | timed in trial sessions |
+| End-to-end speed on the GTX 1650 (both models, imgsz 1280) | ≥ 5 FPS | ≥ 2 FPS | — | FPS counter in `run_detector.py` (room monitoring doesn't need video-rate FPS) |
+| Students covered | everyone in the workshop (class size: TBD) | everyone within the chosen camera's coverage | — | trial sessions; blind spots listed in profiling |
 
 ---
 
@@ -51,11 +58,11 @@ Five members. **Two co-leads** build the system; the **three members** handle da
 
 | Role | Person | Main responsibilities |
 | :--- | :--- | :--- |
-| **Lead A — Project Lead** | *(name)* | Detection application (webcam loop, person tracking, PASS/FAIL rule, display, logging), integration, schedule |
-| **Lead B — Co-Lead** | *(name)* | Laptop CUDA environment, model training and evaluation, threshold tuning, YOLO11n comparison |
-| **Member 1 — Capture Lead** | *(name)* | On-site photo capture at the entrance, uploading to Roboflow, helps with labelling |
-| **Member 2 — Labelling Lead** | *(name)* | Roboflow project, bounding boxes, collecting hard negatives, dataset version export |
-| **Member 3 — Paperwork Lead** | *(name)* | Proposal, bi-weekly reports, slide decks, final report; labels images when no paperwork is due |
+| **Lead A — Project Lead** | *(name)* | Monitoring application (video loop, person tracking, PASS/FAIL rule, no-jacket alerts, logging), camera installation, integration, schedule |
+| **Lead B — Co-Lead** | *(name)* | Laptop CUDA environment, on-site colour profiling, model training and evaluation, threshold tuning, YOLO11n comparison |
+| **Member 1 — Capture Lead** | *(name)* | Photo capture from the CCTV camera position in every lighting session, lux readings, uploading to Roboflow, helps with labelling |
+| **Member 2 — Labelling Lead** | *(name)* | Roboflow project, bounding boxes, collecting hard negatives (teal/green clothing), dataset version export |
+| **Member 3 — Paperwork Lead** | *(name)* | Proposal, monitoring approval request and student notice, bi-weekly reports, slide decks, final report; labels images when no paperwork is due |
 
 The Lead A / Lead B split is a suggested division of the system work. Both leads review each other's work and share planning, dataset QA spot-checks and supervising the members.
 
@@ -65,9 +72,9 @@ The Lead A / Lead B split is a suggested division of the system work. Both leads
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Project plan & schedule | **A/R** | R | I | I | C |
 | Proposal, bi-weekly reports, slides | A | C | I | I | **R** |
-| Camera position & test shots | **A/R** | R | R | I | I |
-| Privacy notice / consent for photos | A | C | R | I | **R** |
-| On-site photo capture | A | I | **R** | C | C |
+| CCTV camera position & site profiling | **A/R** | R | R | I | I |
+| Monitoring approval, student notice & photo consent | A | C | R | I | **R** |
+| On-site photo capture (CCTV position) | A | I | **R** | C | C |
 | Hard-negative collection | I | A | C | **R** | C |
 | Roboflow labelling | I | A | R | **R** | R |
 | Label QA spot-checks | R | **A/R** | I | C | I |
@@ -76,7 +83,7 @@ The Lead A / Lead B split is a suggested division of the system work. Both leads
 | Model training & evaluation | C | **A/R** | I | I | I |
 | Detection application | **A/R** | C | I | I | I |
 | Threshold tuning | R | **A/R** | I | I | I |
-| Entrance trials | **A/R** | R | R | R | C |
+| Workshop trial sessions | **A/R** | R | R | R | C |
 | Final report & showcase | A | R | C | C | **R** |
 
 *R = Responsible, A = Accountable, C = Consulted, I = Informed.*
@@ -94,7 +101,7 @@ Both are small, fast Ultralytics models that train and run with the same code on
 
 - **YOLOv8n is the baseline** because it is the most widely used and documented, so problems are easy to search for.
 - **YOLO11n is trained as a second run** once Dataset V1 exists. Whichever scores higher on **our** test set is used. COCO numbers don't tell us which is better at recognising one specific jacket.
-- "Nano" models are the right size for a 4 GB GPU running two models at once. Larger models (`s`, `m`) can be tried later if the nano model's accuracy falls short and the frame rate allows.
+- "Nano" models are the right size for a 4 GB GPU running two models at once at input size 1280. Larger models (`s`, `m`) can be tried later if the nano model's accuracy falls short. Room monitoring only needs a few FPS, so there is speed to spare, but training memory is the limit.
 
 ---
 
@@ -113,14 +120,17 @@ Week 1 starts **1 Oct 2026**. Weeks 9–14 are a busy period for the team (other
 | Milestone | Deliverable | Planned (end of week) | Actual | Owner |
 | :---: | :--- | :---: | :---: | :---: |
 | **M1** | Dataset V1 frozen and exported from Roboflow | Week 4 | — | Member 2 |
-| **M2** | First working demo: trained jacket model running in the webcam app on the laptop | Week 6 | — | Lead A + Lead B |
-| **M3** | Entrance trials completed and results recorded | Week 8 | — | Whole team |
+| **M0** | CCTV camera position chosen, site profiling done, monitoring approved | Week 2 | — | Leads + Member 3 |
+| **M2** | First working demo: trained jacket model running in the monitoring app on the laptop | Week 6 | — | Lead A + Lead B |
+| **M3** | Workshop trial sessions completed and results recorded | Week 8 | — | Whole team |
 | **M4** | Model V2 trained on Dataset V2 (with failure cases added) | Week 11 | — | Lead B |
 | **M5** | Final report, slides and showcase | Week 14 | — | Whole team |
 
-**Critical path:** camera position → photo capture → labelling → Dataset V1 → training → integration → entrance trials.
+**Critical path:** monitoring approval + CCTV camera position → photo capture from that position → labelling → Dataset V1 → training → integration → workshop trials.
 
-**Fallback rule:** if Dataset V1 is late, Lead B starts training anyway on whatever is labelled (≥ 250 images) so M2 doesn't slip. The webcam app doesn't wait for the dataset either: it runs with the person detector alone (everyone shows FAIL) from Week 2.
+Today (21 Oct) is in Week 3. The camera position and approval (M0) are now the most urgent items, because every dataset photo must be taken from the final camera position.
+
+**Fallback rule:** if Dataset V1 is late, Lead B starts training anyway on whatever is labelled (≥ 250 images) so M2 doesn't slip. The monitoring app doesn't wait for the dataset either: it runs with the person detector alone (everyone shows FAIL), so tracking and coverage can be tested at the workshop as soon as the camera is mounted.
 
 ---
 
@@ -129,23 +139,23 @@ Week 1 starts **1 Oct 2026**. Weeks 9–14 are a busy period for the team (other
 Full beginner instructions: [notebooks/DATASET_TEAM_GUIDE.ipynb](notebooks/DATASET_TEAM_GUIDE.ipynb). Settings: [configs/dataset.yaml](configs/dataset.yaml).
 
 **Before any capture:**
-- The leads fix the **camera position** (height, angle, which entrance). Training photos must look like what the deployed camera sees.
-- Photos must be taken **with the same webcam** that will be used at the entrance.
-- People photographed must know what the photos are for and agree to them. Use the privacy notice prepared by Member 3, and keep photos inside the team's Roboflow workspace only.
+- The leads fix the **CCTV camera position** (corner or wall, height, tilt) following [docs/profiling.md](docs/profiling.md). Training photos must look like what the mounted camera sees.
+- Photos are frames **from the mounted webcam itself**, at its final position and settings (1920×1080, power-line frequency 50 Hz).
+- The workshop/department has approved the monitoring, and students have been told what the photos are for. Use the notice prepared by Member 3, and keep photos inside the team's Roboflow workspace only.
 
 **Dataset V1 targets (raw images, before augmentation):**
 
 | Type | What | Target | Labelled? |
 | :--- | :--- | :---: | :--- |
-| Positive | At least one person wearing the KOE Green Jacket. Vary angle (front/side/back), distance (1–6 m), lighting, groups of 2–5, partial occlusion | **400+** | Box around every jacket |
-| Hard negative | Plain green T-shirts, polos, hoodies, olive/army jackets | **100+** | No boxes |
-| Other negative | Other jackets, lab coats, casual clothes, empty entrance | **140+** | No boxes |
+| Positive | Workshop frames with at least one student wearing the jacket: standing, seated at benches, working at machines, facing away, near and far, jacket open/closed, in all 4 lighting sessions (morning, midday, afternoon, fluorescent only) | **400+** | Box around every jacket |
+| Hard negative | **Teal, turquoise and emerald tops first** (they overlap the jacket's colour), then green T-shirts, polos, hoodies, olive jackets | **100+** | No boxes |
+| Other negative | Students without the jacket, other jackets/lab coats, jacket hung on a chair with nobody wearing it, empty workshop | **140+** | No boxes on people; **box** any hung-up jacket (it's still a jacket; the matching rule decides who wears it) |
 
 At least **15 different people** must appear in the positives, so the model learns the jacket and not particular faces or bodies.
 
 **Labelling rule:** one class (`KOE_Green_Jacket`) and a tight box around each visible jacket. Images with no jacket are uploaded with **no boxes**.
 
-**Split:** 70% train / 20% valid / 10% test, generated in Roboflow. Photos from the same short burst should stay in the same split, because near-identical frames across splits make test scores look better than they are.
+**Split:** 70% train / 20% valid / 10% test, generated in Roboflow. A fixed camera produces many near-identical frames, so take frames **at least ~15 seconds apart** and keep each session's frames in the same split. Near-identical frames across splits make test scores look better than they are.
 
 **Augmentation is not done in Roboflow.** Ultralytics applies it on the fly during training (flip, brightness, scale, mosaic, small hue shift). That keeps a single place to tune it: [configs/train.yaml](configs/train.yaml).
 
@@ -160,7 +170,7 @@ Details and troubleshooting: [docs/laptop_setup.md](docs/laptop_setup.md) and [n
 $env:ROBOFLOW_API_KEY = "your-key"
 python scripts/download_dataset.py
 
-# 2. Train (settings in configs/train.yaml; batch 8 fits the GTX 1650's 4 GB)
+# 2. Train (settings in configs/train.yaml; imgsz 1280, batch 4 for the GTX 1650's 4 GB — use 2 if out of memory)
 yolo detect train cfg=configs/train.yaml
 
 # 3. Measure on the held-out test set (these numbers go in the Targets table)
@@ -189,8 +199,13 @@ Thresholds (jacket confidence, overlap rule, smoothing) are in [configs/detector
 No number goes into a report, the slides or the Targets table unless it comes from one of these:
 
 1. **Detector accuracy**: the `yolo detect val ... split=test` output on the held-out test split (mAP@0.5, precision, recall). Record the dataset version and the model run name with it.
-2. **Speed**: the FPS shown by `run_detector.py` on the GTX 1650 at the entrance, with the laptop on mains power.
-3. <a id="entrance-trials"></a>**Entrance trials**: a written test script run at the real entrance. For example: 10 single walk-ins with the jacket, 10 without, 10 in plain green shirts, 5 groups of 2–5 mixed. Each trial is recorded as correct/incorrect for every person. Optionally, keep the video so trials can be replayed with `--source`.
+2. **Speed**: the FPS shown by `run_detector.py` on the GTX 1650 in the workshop, with the laptop on mains power.
+3. <a id="workshop-trials"></a>**Workshop trial sessions**: a written test plan run in the real workshop with volunteers, in at least one daytime and one fluorescent-only session. For example:
+   - Every 2 minutes, compare the app's status for every student in view with the truth (wearing or not) and record correct/incorrect.
+   - Include students in teal/green clothing without the jacket, a jacket hung on a chair, students seated, facing away, and at the back of the room.
+   - A volunteer takes the jacket off mid-session; time how long until the NO-JACKET alert.
+
+   Record the session on video (with consent) so it can be replayed with `--source` after changing thresholds or models.
 
 ---
 
@@ -198,15 +213,17 @@ No number goes into a report, the slides or the Targets table unless it comes fr
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
 | :---: | :--- | :---: | :---: | :--- | :---: |
-| R1 | Plain green clothing detected as the jacket (false PASS) | High | High | 100+ hard negatives; keep hue augmentation small; raise `jacket_conf`; add trial failures to Dataset V2 | Lead B, Member 2 |
-| R2 | Dataset V1 late (Week 4 freeze) | Med | High | Weekly image-count check; fallback rule (train on ≥ 250 images) | Lead A, Member 2 |
-| R3 | Students partly hidden behind others in groups | High | Med | Group and occlusion photos in the dataset; per-person smoothing | Lead A |
-| R4 | Jacket hidden by a backpack, or worn open | Med | Med | Capture these cases; define the rule (what counts as "wearing") with the workshop staff | Leads |
-| R5 | Dim lighting or backlight at the entrance | Med | Med | Capture at different times of day; brightness augmentation | Member 1 |
-| R6 | 4 GB GPU memory limits training batch size / speed | Med | Low | `batch: 8` (4 if out of memory); nano models; Colab fallback | Lead B |
-| R7 | Laptop slows down on battery or when hot | Med | Med | Run on mains power with the High-performance power plan; check FPS during trials | Lead A |
-| R8 | Photos of students raise privacy concerns | Med | High | Consent/notice before capture; dataset kept in the team workspace; the app stores no images by default | Member 3, Leads |
-| R9 | Test-set scores look better than real use (near-duplicate photos across splits) | Med | Med | Keep bursts in one split; trust entrance trials over test mAP | Lead B |
+| R1 | Teal / green clothing detected as the jacket (false PASS); teal overlaps the jacket's hue completely | High | High | 100+ hard negatives led by teal/turquoise; keep hue augmentation small; raise `jacket_conf`; add trial failures to Dataset V2 | Lead B, Member 2 |
+| R2 | Dataset V1 late (Week 4 freeze), made riskier because capture can't start until the camera position is fixed | High | High | Fix camera position and approval first (M0); weekly image-count check; fallback rule (train on ≥ 250 images) | Lead A, Member 2 |
+| R3 | Students hidden by benches, machines or each other | High | Med | Seated/working/occluded photos in the dataset; per-person smoothing; alerts only after 10 s of FAIL | Lead A |
+| R4 | Unclear what counts as "wearing" (open jacket, sleeves rolled, tied at waist, under an apron) | Med | Med | Agree the rule with workshop staff before labelling; capture these cases | Leads |
+| R5 | Window glare/backlight, fluorescent flicker, colour shift between day and evening | Med | Med | Camera faces away from windows; power-line frequency 50 Hz; capture all 4 lighting sessions | Member 1, Lead A |
+| R6 | Students at the back too small to detect | High | High | `imgsz: 1280`; tilt ~30°; check coverage with test frames; add a second camera if needed | Lead A |
+| R7 | 4 GB GPU memory limits training at imgsz 1280 | Med | Med | `batch: 4` (2 if out of memory); nano models; Colab fallback | Lead B |
+| R8 | Jacket hung on a chair behind a seated student gives a false PASS | Med | Med | Include hung jackets in the dataset; test in trials; tune `min_jacket_overlap` | Leads |
+| R9 | Continuous monitoring of a class raises privacy concerns | Med | High | Written approval from the workshop/department; visible notice; the app stores no images by default and logs only times and track IDs | Member 3, Leads |
+| R10 | Laptop slows on battery/heat; long USB cable to a high-mounted camera drops out | Med | Med | Mains power, High-performance plan; use an active (powered) USB extension; check FPS during trials | Lead A |
+| R11 | Test-set scores look better than real use (near-duplicate frames from a fixed camera) | High | Med | Frames ≥ 15 s apart; one session per split; trust workshop trials over test mAP | Lead B |
 
 ---
 
@@ -226,6 +243,7 @@ GENE_ProjectAI/
 │   ├── download_dataset.py      # Pull a dataset version from Roboflow
 │   ├── run_detector.py          # Live PASS/FAIL webcam app
 │   ├── compliance.py            # Jacket-to-person matching + smoothing (unit-tested)
+│   ├── profile_color.py         # Measure the jacket's HSV/RGB colour range from photos
 │   └── generate_charts.py       # Rebuilds docs/figures/
 ├── tests/
 │   └── test_compliance.py
@@ -235,7 +253,8 @@ GENE_ProjectAI/
 │   └── PAPERWORK_GUIDE.ipynb    # Member 3 (+ all): proposal, reports, slides, final report
 ├── docs/
 │   ├── laptop_setup.md          # Install, train, run, troubleshoot on the laptop
-│   └── figures/                 # Gantt, WBS, pipeline diagrams
+│   ├── profiling.md             # Environment/lighting & jacket colour/occlusion profile
+│   └── figures/                 # Gantt, WBS, pipeline diagrams, jacket reference & colour profile
 ├── data/                        # (git-ignored) downloaded datasets
 ├── models/                      # (git-ignored) trained weights used by the app
 └── runs/                        # (git-ignored) training outputs

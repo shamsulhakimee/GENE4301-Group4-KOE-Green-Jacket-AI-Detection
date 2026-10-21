@@ -33,32 +33,33 @@ COLORS = {
 
 # Week 1 starts 2026-10-01. (task, owner, start_week, duration_weeks, critical)
 TASKS = [
-    ("1.1 Camera position & test shots", "Leads", 1.0, 1.0, True),
+    ("1.1 CCTV camera position & profiling", "Leads", 1.0, 1.5, True),
     ("1.2 Laptop CUDA setup & baseline check", "Lead B", 1.0, 1.0, False),
-    ("1.3 Project proposal", "Member 3", 1.0, 2.0, False),
-    ("1.4 On-site photo capture", "Member 1", 2.0, 3.0, True),
+    ("1.3 Proposal + monitoring approval", "Member 3", 1.0, 2.0, True),
+    ("1.4 Capture from CCTV position", "Member 1", 2.0, 3.0, True),
     ("1.5 Hard-negative collection", "Member 2", 2.0, 3.0, False),
     ("1.6 Roboflow labelling", "Members", 2.5, 2.5, True),
-    ("1.7 Webcam app + person detector", "Lead A", 2.0, 3.0, False),
+    ("1.7 Monitoring app + person tracking", "Lead A", 2.0, 3.0, False),
     ("1.8 Dataset V1 freeze & export", "Member 2", 4.5, 0.5, True),
     ("2.1 Train jacket model V1 (laptop GPU)", "Lead B", 5.0, 1.0, True),
     ("2.2 Test-set evaluation & thresholds", "Lead B", 6.0, 1.0, True),
     ("2.3 Integrate jacket model into app", "Lead A", 6.0, 1.0, True),
-    ("2.4 Entrance trial runs", "All Team", 7.0, 2.0, True),
+    ("2.4 Workshop trial sessions", "All Team", 7.0, 2.0, True),
     ("2.5 Mid-project briefing deck", "Member 3", 7.0, 1.0, False),
     ("3.1 Collect failure cases -> Dataset V2", "Members", 9.0, 2.0, False),
     ("3.2 Retrain model V2", "Lead B", 11.0, 1.0, False),
-    ("3.3 Event logging & group stress tests", "Lead A", 11.0, 2.0, False),
+    ("3.3 No-jacket alerts, logging, full-class tests", "Lead A", 9.0, 4.0, False),
     ("3.4 Final report & slides", "Member 3", 12.0, 3.0, False),
     ("3.5 Final showcase", "All Team", 14.0, 1.0, True),
 ]
 
 MILESTONES = [
-    (5.0, "M1: Dataset V1 frozen"),
-    (7.0, "M2: First working demo"),
-    (9.0, "M3: Entrance trial done"),
+    (3.0, "M0: Camera + approval"),
+    (5.0, "M1: Dataset V1"),
+    (7.0, "M2: First demo"),
+    (9.0, "M3: Trials done"),
     (12.0, "M4: Model V2"),
-    (15.0, "M5: Final delivery"),
+    (15.0, "M5: Delivery"),
 ]
 
 
@@ -132,21 +133,21 @@ def generate_wbs_chart():
 
     streams = [
         (4, "1.0 Detection Application", "Lead A", "#0f766e", [
-            ("1.1 Webcam capture loop", "Lead A"),
+            ("1.1 CCTV video capture loop", "Lead A"),
             ("1.2 Person detection & tracking", "Lead A"),
             ("1.3 PASS/FAIL matching rule", "Lead A"),
             ("1.4 On-screen display", "Lead A"),
-            ("1.5 Event logging", "Lead A"),
+            ("1.5 No-jacket alerts & logging", "Lead A"),
         ]),
         (28, "2.0 Dataset", "Members 1–3", "#7c3aed", [
-            ("2.1 On-site photo capture", "Member 1"),
+            ("2.1 Capture from CCTV view", "Member 1"),
             ("2.2 Hard-negative collection", "Member 2"),
             ("2.3 Roboflow labelling", "Members 1–3"),
             ("2.4 Label QA spot-checks", "Leads"),
             ("2.5 Dataset V1 / V2 freeze", "Member 2"),
         ]),
         (52, "3.0 Model", "Lead B", "#2563eb", [
-            ("3.1 Laptop CUDA setup", "Lead B"),
+            ("3.1 CUDA setup & profiling", "Lead B"),
             ("3.2 Train YOLOv8n (GPU)", "Lead B"),
             ("3.3 YOLO11n comparison", "Lead B"),
             ("3.4 Test-set evaluation", "Lead B"),
@@ -156,7 +157,7 @@ def generate_wbs_chart():
             ("4.1 Project proposal", "Member 3"),
             ("4.2 Bi-weekly reports", "Member 3"),
             ("4.3 Mid-project deck", "Member 3"),
-            ("4.4 Entrance trials", "All Team"),
+            ("4.4 Workshop trials", "All Team"),
             ("4.5 Final report & slides", "Member 3 + All"),
         ]),
     ]
@@ -195,12 +196,12 @@ def generate_flowchart():
         ax.annotate('', xy=(x2, y2), xytext=(x1, y1),
                     arrowprops=dict(edgecolor='#475569', arrowstyle='->', lw=2.2), zorder=5)
 
-    node(2, 15, 13, 9, "USB Webcam", "OpenCV capture\n1280x720", "#1e293b")
+    node(2, 15, 13, 9, "CCTV-view webcam", "whole workshop\n1920x1080", "#1e293b")
     node(22, 24, 18, 9, "Person detector", "YOLOv8n (COCO) + ByteTrack\nfinds & tracks people", "#0f766e")
     node(22, 6, 18, 9, "Jacket detector", "YOLOv8n trained on\nKOE_Green_Jacket", "#2563eb")
     node(47, 15, 15, 9, "Match jackets\nto people", "jacket box inside\nperson box?", "#7c3aed")
-    node(68, 15, 13, 9, "Smooth per person", "majority vote\nover last 10 frames", "#9333ea")
-    node(87, 15, 11, 9, "Display", "green PASS\nred FAIL", "#16a34a")
+    node(68, 15, 13, 9, "Smooth per person", "majority vote\nover last 15 frames", "#9333ea")
+    node(87, 15, 11, 9, "Display & alert", "PASS / FAIL\nalert if FAIL > 10 s\n(planned)", "#16a34a")
 
     arrow(15.8, 19.5, 21.2, 28.5)
     arrow(15.8, 19.5, 21.2, 10.5)

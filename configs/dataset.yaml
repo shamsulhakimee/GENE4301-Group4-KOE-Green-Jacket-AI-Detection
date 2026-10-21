@@ -1,0 +1,31 @@
+# Roboflow dataset settings — KOE Green Jacket
+# Used by scripts/download_dataset.py. Set these to match the team's Roboflow project.
+
+workspace: "koe-workshop-ppe"
+project: "koe-green-jacket"
+version: 1
+export_format: "yolov8"
+download_dir: "data/koe-green-jacket-v1"
+
+# One class only. People are found by a separate pretrained person detector,
+# so the dataset team draws boxes around jackets only.
+classes:
+  - name: "KOE_Green_Jacket"
+    box_rule: "Tight box around the visible jacket, shoulders to hem. One box per jacket."
+
+# Raw image targets for Dataset V1 (Week 4 freeze)
+targets:
+  positive_images: 400      # at least one person wearing the jacket
+  hard_negative_images: 100 # green T-shirts, polos, hoodies, olive/army jackets — no boxes
+  other_negative_images: 140 # other jackets, lab coats, casual clothes, empty entrance — no boxes
+  distinct_people_min: 15
+
+# Roboflow "Generate" settings
+split:
+  train: 0.70
+  valid: 0.20
+  test: 0.10
+preprocessing:
+  auto_orient: true
+  resize: none                  # Ultralytics letterboxes to imgsz itself; "Stretch" would distort jackets
+augmentation: none              # done by Ultralytics during training (configs/train.yaml)

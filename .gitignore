@@ -28,3 +28,15 @@ desktop.ini
 *.zip
 *.tar.gz
 *.tar
+
+# Datasets, training runs and model weights (large / regenerable)
+data/
+runs/
+models/*
+!models/.gitkeep
+*.pt
+*.onnx
+.pytest_cache/
+
+# Secrets
+.env

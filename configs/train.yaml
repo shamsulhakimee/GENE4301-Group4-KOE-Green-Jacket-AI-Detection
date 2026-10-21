@@ -1,0 +1,42 @@
+# Ultralytics YOLOv8n training config — KOE Green Jacket detector
+# Run from the repo root:   yolo detect train cfg=configs/train.yaml
+# Tuned for the leads' laptop: NVIDIA GTX 1650 (4 GB VRAM), Windows.
+
+# Dataset (created by scripts/download_dataset.py)
+data: data/koe-green-jacket-v1/data.yaml
+
+# Model — COCO-pretrained baseline. Swap to yolo11n.pt for the comparison run.
+model: yolov8n.pt
+task: detect
+mode: train
+
+# Training length
+epochs: 150
+patience: 30          # stop early if validation mAP hasn't improved for 30 epochs
+imgsz: 640
+
+# Hardware — 4 GB VRAM: keep batch at 8. If you get "CUDA out of memory", drop to 4.
+batch: 8
+workers: 2            # Windows data-loader workers; raise only if the GPU sits idle
+device: 0             # first NVIDIA GPU
+cache: false          # "ram" speeds up epochs if the laptop has spare RAM
+
+# Optimizer — "auto" lets Ultralytics choose the optimizer and learning rate for the dataset size
+optimizer: auto
+
+# Output: runs/koe_jacket/<name>/weights/best.pt
+project: runs/koe_jacket
+name: v1_yolov8n
+exist_ok: false
+
+# Augmentation (applied on the fly during training — none is applied in Roboflow)
+hsv_h: 0.01           # keep hue shifts small: the jacket's exact green matters vs. other green clothing
+hsv_s: 0.5
+hsv_v: 0.4            # brightness: workshop lighting varies
+degrees: 5.0
+translate: 0.1
+scale: 0.5            # near/far distance variation
+fliplr: 0.5
+flipud: 0.0           # people are never upside down
+mosaic: 1.0
+mixup: 0.0

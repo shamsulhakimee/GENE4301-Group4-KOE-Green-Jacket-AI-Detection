@@ -1,23 +1,19 @@
-# Core ML and Computer Vision
-ultralytics>=8.1.0
-torch>=2.0.0
-torchvision>=0.15.0
-opencv-python>=4.8.0
-onnx>=1.14.0
-onnxruntime>=1.15.0
+# Install PyTorch with CUDA FIRST (plain `pip install torch` on Windows is CPU-only):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+# See docs/laptop_setup.md.
 
-# Data Management
+# Detection, training, tracking
+ultralytics>=8.3.0
+lap>=0.5.12            # required by Ultralytics person tracking (ByteTrack)
+opencv-python>=4.8.0
+
+# Dataset download
 roboflow>=1.1.0
 
-# Project Plan Analytics & Visualization
-matplotlib>=3.7.0
-pandas>=2.0.0
+# Config, charts, notebooks, tests
+pyyaml>=6.0
 numpy>=1.24.0
-seaborn>=0.12.0
+matplotlib>=3.7.0
 jupyterlab>=4.0.0
 ipykernel>=6.20.0
-
-# System & Utilities
-pyyaml>=6.0
-tqdm>=4.65.0
-requests>=2.31.0
+pytest>=7.0

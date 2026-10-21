@@ -1,0 +1,22 @@
+# Runtime settings for scripts/run_detector.py
+
+# Models
+jacket_model: models/koe_jacket_best.pt  # copy runs/koe_jacket/<run>/weights/best.pt here
+person_model: yolov8n.pt                 # COCO-pretrained; class 0 = person (auto-downloads)
+
+# Camera
+source: 0            # webcam index, or a path to a video file
+width: 1280
+height: 720
+
+# Inference
+device: 0            # NVIDIA GPU; falls back to CPU if CUDA is unavailable
+imgsz: 640
+half: false          # FP16 inference; try true for extra speed once results are verified
+jacket_conf: 0.50    # raise if green shirts are flagged as jackets, lower if jackets are missed
+person_conf: 0.40
+iou: 0.45
+
+# PASS/FAIL rule
+min_jacket_overlap: 0.5  # share of the jacket box that must lie inside the person box
+smoothing_frames: 10     # majority vote over the last N frames per tracked person

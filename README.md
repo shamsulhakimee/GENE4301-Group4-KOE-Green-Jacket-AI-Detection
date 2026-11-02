@@ -169,6 +169,7 @@ Details and troubleshooting: [docs/laptop_setup.md](docs/laptop_setup.md) and [n
 # 1. Download the labelled dataset from Roboflow (API key from Roboflow > Settings)
 $env:ROBOFLOW_API_KEY = "your-key"
 python scripts/download_dataset.py
+python scripts/check_dataset.py     # class name, broken labels, image counts vs targets
 
 # 2. Train (settings in configs/train.yaml; imgsz 1280, batch 4 for the GTX 1650's 4 GB — use 2 if out of memory)
 yolo detect train cfg=configs/train.yaml
@@ -178,6 +179,9 @@ yolo detect val model=runs/koe_jacket/v1_yolov8n/weights/best.pt data=data/koe-g
 
 # 4. Install the model for the app
 copy runs\koe_jacket\v1_yolov8n\weights\best.pt models\koe_jacket_best.pt
+
+# 5. Offline estimate of PASS/FAIL per student + false PASS rate on the test split
+python scripts/evaluate_system.py --save-errors errors
 ```
 
 Google Colab remains a fallback if the laptop is needed for something else during a long training run. The same `train.yaml` settings apply, with a larger `batch`.
@@ -190,7 +194,7 @@ python scripts/run_detector.py     # live PASS/FAIL window; press q to quit
 python scripts/run_detector.py --source recording.mp4   # replay a recorded video
 ```
 
-Thresholds (jacket confidence, overlap rule, smoothing) are in [configs/detector.yaml](configs/detector.yaml).
+Thresholds (jacket confidence, overlap rule, smoothing, alert time) are in [configs/detector.yaml](configs/detector.yaml). A student shown FAIL for `alert_after_seconds` gets a **NO JACKET!** label, and the alert is logged to `logs/alerts_YYYYMMDD.csv` (time, track ID, seconds; no images).
 
 ---
 
@@ -242,11 +246,14 @@ GENE_ProjectAI/
 │   ├── check_setup.py           # Verify GPU / CUDA / webcam
 │   ├── download_dataset.py      # Pull a dataset version from Roboflow
 │   ├── run_detector.py          # Live PASS/FAIL webcam app
-│   ├── compliance.py            # Jacket-to-person matching + smoothing (unit-tested)
+│   ├── compliance.py            # Jacket-to-person matching + smoothing + NO-JACKET alerts (unit-tested)
+│   ├── check_dataset.py         # Validate a downloaded dataset before training
+│   ├── evaluate_system.py       # PASS/FAIL accuracy + false PASS rate on the test split
 │   ├── profile_color.py         # Measure the jacket's HSV/RGB colour range from photos
 │   └── generate_charts.py       # Rebuilds docs/figures/
 ├── tests/
-│   └── test_compliance.py
+│   ├── test_compliance.py
+│   └── test_alerts_and_dataset.py
 ├── notebooks/
 │   ├── LEADS_GUIDE.ipynb        # Lead A & B: setup, training, evaluation, app, tuning
 │   ├── DATASET_TEAM_GUIDE.ipynb # Members 1–3: capture & labelling (beginner friendly)

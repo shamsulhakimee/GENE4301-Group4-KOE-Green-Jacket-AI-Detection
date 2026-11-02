@@ -21,6 +21,6 @@ iou: 0.45
 min_jacket_overlap: 0.5  # share of the jacket box that must lie inside the person box
 smoothing_frames: 15     # majority vote over the last N frames per tracked person
 
-# Planned (not yet implemented in run_detector.py): workshop-monitoring alerts
-alert_after_seconds: 10  # a student shown FAIL continuously this long raises a NO-JACKET alert
-log_dir: logs            # alert events as CSV (time, track ID) — no images stored
+# Workshop-monitoring alerts (scripts/compliance.py FailAlerter)
+alert_after_seconds: 10  # a student shown FAIL continuously this long raises a NO-JACKET alert (once per FAIL streak)
+log_dir: logs            # alert events as CSV: logs/alerts_YYYYMMDD.csv (time, track ID, seconds) — no images stored

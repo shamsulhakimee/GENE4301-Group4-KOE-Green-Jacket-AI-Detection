@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git clone *)",
+      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(git pull *)",
+      "Bash(git pull)",
+      "Bash(git fetch *)",
+      "Bash(git fetch)",
+      "Bash(git remote *)",
+      "Bash(git remote)",
+      "Bash(git submodule *)",
+      "Bash(git ls-remote *)",
+      "Bash(gh *)",
+      "PowerShell(git clone *)",
+      "PowerShell(git push *)",
+      "PowerShell(git push)",
+      "PowerShell(git pull *)",
+      "PowerShell(git pull)",
+      "PowerShell(git fetch *)",
+      "PowerShell(git fetch)",
+      "PowerShell(git remote *)",
+      "PowerShell(git remote)",
+      "PowerShell(git submodule *)",
+      "PowerShell(git ls-remote *)",
+      "PowerShell(gh *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_github.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

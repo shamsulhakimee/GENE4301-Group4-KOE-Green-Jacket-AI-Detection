@@ -65,3 +65,42 @@ class DecisionSmoother:
         for track_id in list(self.history):
             if track_id not in active_ids:
                 del self.history[track_id]
+
+
+class FailAlerter:
+    """
+    Raise a NO-JACKET alert once per person after they've shown FAIL continuously
+    for `alert_after` seconds (configs/detector.yaml: alert_after_seconds).
+
+    A PASS resets that person's timer. Untracked people (no ID) never alert,
+    because there's no way to know it's the same person across frames.
+    """
+
+    def __init__(self, alert_after=10.0):
+        self.alert_after = alert_after
+        self.fail_since = {}   # track_id -> time FAIL started
+        self.alerted = set()   # track_ids already alerted during this FAIL streak
+
+    def update(self, track_id, ok, now):
+        """Return the seconds spent in FAIL if this call raises a new alert, else None."""
+        if track_id is None:
+            return None
+        if ok:
+            self.fail_since.pop(track_id, None)
+            self.alerted.discard(track_id)
+            return None
+        start = self.fail_since.setdefault(track_id, now)
+        if track_id not in self.alerted and now - start >= self.alert_after:
+            self.alerted.add(track_id)
+            return now - start
+        return None
+
+    def is_alerting(self, track_id):
+        return track_id in self.alerted
+
+    def prune(self, active_ids):
+        """Forget people who have left the frame."""
+        for track_id in list(self.fail_since):
+            if track_id not in active_ids:
+                del self.fail_since[track_id]
+                self.alerted.discard(track_id)

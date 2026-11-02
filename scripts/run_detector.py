@@ -14,7 +14,9 @@ Press q to quit.
 """
 
 import argparse
+import csv
 import time
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -22,7 +24,7 @@ import torch
 import yaml
 from ultralytics import YOLO
 
-from compliance import DecisionSmoother, match_jackets
+from compliance import DecisionSmoother, FailAlerter, match_jackets
 
 ROOT = Path(__file__).resolve().parent.parent
 PASS_COLOR = (94, 197, 34)   # BGR green
@@ -70,6 +72,18 @@ def draw_header(frame, n_pass, n_fail, fps, note):
         cv2.putText(frame, note, (14, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 200, 255), 2)
 
 
+def open_alert_log(log_dir):
+    """Append-mode CSV of NO-JACKET alerts: time, track ID, seconds in FAIL. No images are stored."""
+    path = ROOT / log_dir / f"alerts_{datetime.now():%Y%m%d}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not path.exists()
+    f = open(path, "a", newline="", encoding="utf-8")
+    writer = csv.writer(f)
+    if new_file:
+        writer.writerow(["time", "track_id", "seconds_in_fail"])
+    return f, writer, path
+
+
 def main():
     args = parse_args()
     cfg = load_config(args)
@@ -89,6 +103,9 @@ def main():
 
     common = dict(device=cfg["device"], imgsz=cfg["imgsz"], half=cfg["half"], iou=cfg["iou"], verbose=False)
     smoother = DecisionSmoother(window=cfg["smoothing_frames"])
+    alerter = FailAlerter(alert_after=cfg["alert_after_seconds"])
+    log_file, log_writer, log_path = open_alert_log(cfg["log_dir"])
+    print(f"NO-JACKET alerts are logged to {log_path}")
     fps, last = 0.0, time.perf_counter()
 
     while True:
@@ -106,13 +123,24 @@ def main():
 
         wearing = match_jackets(person_boxes, jacket_boxes, cfg["min_jacket_overlap"])
         decisions = [smoother.update(tid, w) for tid, w in zip(track_ids, wearing)]
-        smoother.prune({tid for tid in track_ids if tid is not None})
+        active = {tid for tid in track_ids if tid is not None}
+        smoother.prune(active)
+
+        now = time.monotonic()
+        for tid, ok in zip(track_ids, decisions):
+            seconds = alerter.update(tid, ok, now)
+            if seconds is not None:
+                log_writer.writerow([datetime.now().isoformat(timespec="seconds"), tid, round(seconds, 1)])
+                log_file.flush()
+                print(f"ALERT: ID {tid} without jacket for {seconds:.0f}s")
+        alerter.prune(active)
 
         for box in jacket_boxes:
             draw_box(frame, box, JACKET_COLOR, thickness=1)
         for box, tid, ok in zip(person_boxes, track_ids, decisions):
             tag = f"ID {tid} " if tid is not None else ""
-            draw_box(frame, box, PASS_COLOR if ok else FAIL_COLOR, f"{tag}{'PASS' if ok else 'FAIL'}")
+            status = "PASS" if ok else ("NO JACKET!" if alerter.is_alerting(tid) else "FAIL")
+            draw_box(frame, box, PASS_COLOR if ok else FAIL_COLOR, f"{tag}{status}")
 
         now = time.perf_counter()
         fps = 0.9 * fps + 0.1 / max(now - last, 1e-6) if fps else 1 / max(now - last, 1e-6)
@@ -124,6 +152,7 @@ def main():
             break
 
     cap.release()
+    log_file.close()
     cv2.destroyAllWindows()
 
 

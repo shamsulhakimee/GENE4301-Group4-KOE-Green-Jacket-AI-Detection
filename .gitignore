@@ -40,3 +40,12 @@ models/*
 
 # Secrets
 .env
+
+# Monitoring alert logs (may identify students; share deliberately, not via git)
+logs/
+
+# Personal Claude Code overrides (the shared .claude/settings.json IS committed)
+.claude/settings.local.json
+
+# evaluate_system.py --save-errors output (images of students)
+errors/

@@ -23,3 +23,7 @@ show_no_jacket: false    # red boxes on people without a jacket; press n in the 
 # Jacket rule
 min_jacket_overlap: 0.5  # share of the jacket box that must lie inside the person box
 smoothing_frames: 15     # majority vote over the last N frames per tracked person
+
+# Alerts
+alert_after_seconds: 10  # alert once when someone has had no jacket for this long
+log_dir: logs            # alerts are added to logs/alerts_YYYYMMDD.csv (time, track ID, seconds; no images)

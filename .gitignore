@@ -22,9 +22,5 @@ runs/
 *.pt
 !models/koe_jacket_best.pt
 
-# Alert logs and evaluate_system.py --save-errors images (may identify students)
-logs/
-errors/
-
 # Secrets
 .env

@@ -192,6 +192,8 @@ Google Colab remains a fallback if the laptop is needed for something else durin
 python scripts/check_setup.py      # confirms CUDA GPU, Ultralytics and the webcam
 python scripts/run_detector.py     # live PASS/FAIL window; press q to quit
 python scripts/run_detector.py --source recording.mp4   # replay a recorded video
+python scripts/run_detector.py --source recording.mp4 --save runs/result.mp4 --stride 3   # save the annotated video
+python scripts/run_detector.py --imgsz 640   # faster close-up webcam demo, e.g. on a CPU-only laptop
 ```
 
 Thresholds (jacket confidence, overlap rule, smoothing, alert time) are in [configs/detector.yaml](configs/detector.yaml). A student shown FAIL for `alert_after_seconds` gets a **NO JACKET!** label, and the alert is logged to `logs/alerts_YYYYMMDD.csv` (time, track ID, seconds; no images).

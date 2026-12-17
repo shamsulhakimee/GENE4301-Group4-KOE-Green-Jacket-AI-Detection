@@ -70,6 +70,10 @@ python scripts/run_detector.py
 
 - Press **q** to quit.
 - `--source 1` selects another webcam, and `--source video.mp4` replays a recording.
+- `--source video.mp4 --save runs/result.mp4` also saves the video with the boxes and confidence drawn on it (no sound).
+  Add `--stride 3` to process every 3rd frame, which is about 3x faster. Both options work with video files only.
+- `--imgsz 640` is faster for close-up webcam use or a CPU-only laptop. Keep the default 1280 for the whole-workshop view.
+- The percentage on a person box is the confidence that it's a person. Jacket confidence is shown on the jacket box.
 - Before the jacket model exists, the app still runs with person detection only (everyone shows FAIL).
 
 ## 6. Tuning (configs/detector.yaml)

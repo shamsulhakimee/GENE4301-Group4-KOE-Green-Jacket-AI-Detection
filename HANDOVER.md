@@ -1,6 +1,6 @@
 # Handover — KOE Green Jacket Detection System
 
-*Last updated: 2 Nov 2026. Update "Current state" and "Next steps" at the end of each work session.*
+*Last updated: 17 Dec 2026. Update "Current state" and "Next steps" at the end of each work session.*
 
 **Start with the [README](README.md).** It's the group leader's plan: design, targets, team roles, dataset protocol, training and running. This file only covers what the README doesn't: the working rules, what changed recently, and what to do next.
 
@@ -49,7 +49,7 @@ If `git pull` reports a **conflict**, stop and read what the other person change
 
 ---
 
-## Current state (2 Nov 2026)
+## Current state (17 Dec 2026)
 
 **The leader's design (on `test` since 21 Oct):**
 - **Hardware and camera:** a laptop with a GTX 1650 and a whole-workshop CCTV view (imgsz 1280).
@@ -67,8 +67,21 @@ If `git pull` reports a **conflict**, stop and read what the other person change
 | Tests for the above | `tests/test_alerts_and_dataset.py` | All 18 tests pass |
 | GitHub guard, `CLAUDE.md`, this file | `.claude/`, `CLAUDE.md`, `HANDOVER.md` | Hook verified |
 
+**Added on 17 Dec (by amiruliman592), all in `scripts/run_detector.py`:**
+
+| What | How to use it |
+|---|---|
+| **Confidence on every box.** Person boxes show e.g. `ID 1 FAIL \| person 91%`; jacket boxes show e.g. `jacket 87%`. The person percentage means "this is a person", **not** "wearing the jacket". | Always on |
+| **Save a processed video** with the boxes drawn on it (no sound) | `--source video.mp4 --save runs/result.mp4` |
+| **Skip frames** so videos process faster | `--stride 3` processes every 3rd frame (video files only) |
+| **Smaller inference size** for close-up webcam demos or CPU-only laptops | `--imgsz 640`. Keep the default 1280 for the whole-workshop view |
+| For video files, the NO-JACKET alert timer follows the video's own time, not processing time | Automatic |
+| Labels stay on screen when someone is close to the camera or at the right edge | Automatic |
+
+Checked on amiruliman592's CPU-only laptop: the webcam runs with person detection, and saving a video works. Jacket boxes were only tested with a **stand-in model**, so real jacket detection is still untested. Rough speeds there at `--imgsz 640` (not GTX 1650 results, so not for the Targets table): about 10 FPS live with the person model only; a 12-second 720p clip took 37 s with two models and `--stride 3`. Nearly all of that time is the models, not video encoding/decoding.
+
 **Not done yet:**
-- **No trained jacket model yet.** We're waiting on Dataset V1 from the dataset team. Until then the app runs in person-only mode, so everyone shows FAIL. That's expected.
+- **No trained jacket model in the app yet.** A teammate is going to train it. Until `models/koe_jacket_best.pt` exists, the app runs in person-only mode, so everyone shows FAIL, even someone wearing the jacket. That's expected.
 - **Not yet tested with the real CCTV camera in the workshop.**
 - An earlier parallel version (2-class labels, `koe_detector/` package) was **dropped** in favour of the leader's design. It survives only on the local branch `backup-my-work` on amiruliman592's laptop and is not pushed. **Don't revive it.**
 
@@ -76,10 +89,12 @@ If `git pull` reports a **conflict**, stop and read what the other person change
 
 ## Next steps
 
-1. **When Dataset V1 is in Roboflow:** run `download_dataset.py` → `check_dataset.py` → train → `yolo detect val` → `evaluate_system.py --save-errors errors`. All the commands are in the README's Training section.
+**Demo plan (proposed):** use the live camera as the main demo and take screenshots from it. Also record one or two 20-30 second clips as backup, and process them with `--save`. Cover: jacket on, no jacket, two people together, and someone in a different green/teal top. Get consent before recording, and keep clips in `data/` or `runs/` (git-ignored), never on GitHub. Screenshots show that it works; accuracy numbers must come from the README's measurements.
+
+1. **Train the jacket model (when Dataset V1 is in Roboflow):** run `download_dataset.py` → `check_dataset.py` → train → `yolo detect val` → `evaluate_system.py --save-errors errors`. All the commands are in the README's Training section. **Whoever trains it:** share `best.pt` through Drive (models are git-ignored). Everyone else saves it as `models/koe_jacket_best.pt` and runs the app as normal.
 2. **Look at `errors/`.** Every mistake there is a hint for Dataset V2 (teal clothing? jackets on chairs? people at the back of the room?).
 3. **Run the workshop trial sessions** (README: How results are measured). Time the NO-JACKET alert against its ≤ 15 s target.
-4. **For the leader:** `run_detector.py` prints `'half' is deprecated ... Use 'quantize'` on every frame with Ultralytics 8.4. It's harmless, but noisy. A possible fix is to drop `half` from `common` when it's false; check that it works on the GTX 1650 first.
+4. **For the leader:** `run_detector.py` prints `'half' is deprecated ... Use 'quantize'` on every frame with Ultralytics 8.4. It's harmless, but noisy. Fixed for CPU on 17 Dec (`half` is no longer passed there). The GPU path is unchanged; a possible fix is to drop `half` when it's false, but check that it works on the GTX 1650 first.
 
 ---
 

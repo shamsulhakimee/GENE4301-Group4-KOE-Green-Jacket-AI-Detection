@@ -11,9 +11,14 @@ height: 720
 
 # Inference
 device: 0            # NVIDIA GPU; the app falls back to CPU if CUDA is unavailable
-imgsz: 832           # the size the jacket model was trained at
+imgsz: 832           # jacket model: the size it was trained at
+person_imgsz: 640    # person model: faster than 832, and covers jacket wearers just as well
+person_tracker: bytetrack.yaml  # faster than the Ultralytics default (botsort.yaml)
 jacket_conf: 0.4     # raise if other green clothing is detected, lower if jackets are missed
 person_conf: 0.4
+
+# Display. Green jacket boxes are always shown.
+show_no_jacket: false    # red boxes on people without a jacket; press n in the app to switch
 
 # Jacket rule
 min_jacket_overlap: 0.5  # share of the jacket box that must lie inside the person box

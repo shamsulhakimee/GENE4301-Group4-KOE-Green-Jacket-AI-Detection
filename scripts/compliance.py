@@ -27,17 +27,13 @@ def match_jackets(person_boxes, jacket_boxes, min_overlap=0.5):
     """
     Assign each jacket box to the person containing the largest share of it.
 
-    Returns (wearing, unmatched):
-      wearing    one bool per person, True if at least one jacket box is theirs
-      unmatched  indices of jacket boxes that fit no person box
-
-    One person can own several boxes (an open jacket is often detected in
-    pieces), but a box never counts for two people. Ties go to the smaller,
-    tighter person box.
+    Returns one entry per jacket box: the index of its person, or None when it
+    fits no person box. One person can own several boxes (an open jacket is
+    often detected in pieces), but a box never counts for two people. Ties go
+    to the smaller, tighter person box.
     """
-    wearing = [False] * len(person_boxes)
-    unmatched = []
-    for j, jacket in enumerate(jacket_boxes):
+    owners = []
+    for jacket in jacket_boxes:
         best, best_key = None, None
         for i, person in enumerate(person_boxes):
             ratio = overlap_ratio(jacket, person)
@@ -46,14 +42,27 @@ def match_jackets(person_boxes, jacket_boxes, min_overlap=0.5):
             key = (ratio, -box_area(person))
             if best_key is None or key > best_key:
                 best, best_key = i, key
-        if best is None:
-            unmatched.append(j)
-        else:
-            wearing[best] = True
-    return wearing, unmatched
+        owners.append(best)
+    return owners
 
 
-def count_people(wearing, unmatched):
+def merge_jackets(jacket_boxes, scores, owners):
+    """
+    One (box, score) per jacket to draw: pieces owned by the same person are
+    joined into one box with the best score. Unowned jackets stay separate.
+    """
+    merged = {}
+    for j, (box, score, owner) in enumerate(zip(jacket_boxes, scores, owners)):
+        key = ("person", owner) if owner is not None else ("jacket", j)
+        if key in merged:
+            old, old_score = merged[key]
+            box = (min(old[0], box[0]), min(old[1], box[1]), max(old[2], box[2]), max(old[3], box[3]))
+            score = max(old_score, score)
+        merged[key] = (tuple(box), score)
+    return list(merged.values())
+
+
+def count_people(wearing, owners):
     """
     Frame totals, counted as in the training notebook. A jacket with no person
     box counts as a wearer, because the person detector misses people in crowds.
@@ -61,7 +70,7 @@ def count_people(wearing, unmatched):
     with_jacket = sum(wearing)
     return {
         "people": len(wearing),
-        "with_jacket": with_jacket + len(unmatched),
+        "with_jacket": with_jacket + owners.count(None),
         "without_jacket": len(wearing) - with_jacket,
     }
 

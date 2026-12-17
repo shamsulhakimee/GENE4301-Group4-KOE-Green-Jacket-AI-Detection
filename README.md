@@ -30,8 +30,8 @@ Measured on the 35 held-out test images (21 with jackets, 14 without, 252 labell
 
 These are the Colab figures from the training notebook. Re-running the test on the GTX 1650 laptop gave 0.617 / 0.341 / 0.663 / 0.600.
 
-- **False alarms:** in the 14 test photos without jackets, the app marked 1 of the 131 people it found as wearing one.
-- **Speed:** about 9 FPS with both models on an NVIDIA GTX 1650 (4 GB), measured on a 1280x720 video file.
+- **False alarms:** in the 14 test photos without jackets, the app marked 1 of the 119 people it found as wearing one.
+- **Speed:** about 13 FPS with both models on an NVIDIA GTX 1650 (4 GB), measured on a 1280x720 video file.
 
 ![Training curves](docs/results/results.svg)
 
@@ -43,6 +43,7 @@ The [precision-recall curve](docs/results/BoxPR_curve.svg), [F1 curve](docs/resu
 - The dataset is small: 109 different photos with jackets and 69 without. With 18 validation and 35 test images, the scores are rough estimates.
 - Several test images are artificially blurred copies made by Roboflow, which makes the test harder than normal photos.
 - Accuracy per person (jacket or no jacket) hasn't been measured on people who are wearing jackets.
+- Other teal clothing can be mistaken for the jacket. One test photo has a black and teal shirt that gets a score of about 0.8.
 - A jacket hung on a chair can be counted as a wearer.
 
 ## Setup
@@ -68,7 +69,12 @@ python scripts/run_detector.py --source 1             # another webcam
 python scripts/run_detector.py --source video.mp4     # video file
 ```
 
-Press **q** to quit. The person model (`yolo26m.pt`, 42 MB) downloads on the first run.
+Green boxes mark the jackets and are always shown. Keys:
+
+- **n** switches the red boxes on people without a jacket on or off. They start off; set `show_no_jacket: true` to start with them on. The counts at the top are always shown.
+- **q** quits.
+
+The person model (`yolo26m.pt`, 42 MB) downloads on the first run.
 
 Settings are in [configs/detector.yaml](configs/detector.yaml):
 
@@ -77,7 +83,7 @@ Settings are in [configs/detector.yaml](configs/detector.yaml):
 | Other green clothing is detected as a jacket | Raise `jacket_conf` |
 | Jackets are missed | Lower `jacket_conf` |
 | Labels flicker | Raise `smoothing_frames` |
-| Too slow | Lower `imgsz` to 640 |
+| Too slow | Set `person_model` to `models/yolo26s.pt` (misses more people), or lower `imgsz` to 640 (not tested for accuracy) |
 
 ## Training
 

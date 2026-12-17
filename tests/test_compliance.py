@@ -1,4 +1,4 @@
-from compliance import DecisionSmoother, match_jackets, overlap_ratio
+from compliance import DecisionSmoother, count_people, match_jackets, overlap_ratio
 
 
 def test_overlap_ratio_fully_inside():
@@ -14,21 +14,21 @@ def test_overlap_ratio_no_overlap_or_empty_box():
     assert overlap_ratio((5, 5, 5, 5), (0, 0, 10, 10)) == 0.0
 
 
-def test_person_with_jacket_passes_and_person_without_fails():
+def test_only_the_person_with_the_jacket_is_marked():
     people = [(0, 0, 100, 300), (200, 0, 300, 300)]
     jackets = [(10, 60, 90, 180)]
-    assert match_jackets(people, jackets) == [True, False]
+    assert match_jackets(people, jackets) == ([True, False], [])
 
 
 def test_no_people_or_no_jackets():
-    assert match_jackets([], [(0, 0, 10, 10)]) == []
-    assert match_jackets([(0, 0, 100, 300)], []) == [False]
+    assert match_jackets([], [(0, 0, 10, 10)]) == ([], [0])
+    assert match_jackets([(0, 0, 100, 300)], []) == ([False], [])
 
 
 def test_jacket_mostly_outside_person_does_not_count():
     people = [(0, 0, 100, 300)]
     jackets = [(80, 60, 200, 180)]  # only ~17% inside
-    assert match_jackets(people, jackets) == [False]
+    assert match_jackets(people, jackets) == ([False], [0])
 
 
 def test_one_jacket_marks_only_one_of_two_overlapping_people():
@@ -36,13 +36,24 @@ def test_one_jacket_marks_only_one_of_two_overlapping_people():
     people = [(0, 0, 200, 300), (50, 0, 150, 300)]
     jackets = [(60, 60, 140, 180)]
     # Tie on overlap -> goes to the tighter (smaller) box.
-    assert match_jackets(people, jackets) == [False, True]
+    assert match_jackets(people, jackets) == ([False, True], [])
+
+
+def test_several_jacket_pieces_on_one_person_count_once():
+    wearing, unmatched = match_jackets([(0, 0, 100, 300)], [(5, 60, 45, 180), (55, 60, 95, 180)])
+    assert (wearing, unmatched) == ([True], [])
+    assert count_people(wearing, unmatched) == {"people": 1, "with_jacket": 1, "without_jacket": 0}
+
+
+def test_jacket_without_a_person_box_is_counted_as_a_wearer():
+    counts = count_people([True, False, False], [4])
+    assert counts == {"people": 3, "with_jacket": 2, "without_jacket": 2}
 
 
 def test_smoother_majority_vote_and_untracked_passthrough():
     s = DecisionSmoother(window=3)
     assert s.update(1, True) is True
-    assert s.update(1, False) is True   # 1 of 2 -> tie counts as PASS
+    assert s.update(1, False) is True   # 1 of 2 -> tie counts as wearing
     assert s.update(1, False) is False  # 1 of 3
     assert s.update(None, True) is True
 

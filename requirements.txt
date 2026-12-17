@@ -1,19 +1,9 @@
 # Install PyTorch with CUDA FIRST (plain `pip install torch` on Windows is CPU-only):
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-# See docs/laptop_setup.md.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 
-# Detection, training, tracking
-ultralytics>=8.3.0
-lap>=0.5.12            # required by Ultralytics person tracking (ByteTrack)
+ultralytics>=8.4.9     # YOLO26; 8.4.9 is the version tested with this repo
+lap>=0.5.12            # person tracking
 opencv-python>=4.8.0
-
-# Dataset download
-roboflow>=1.1.0
-
-# Config, charts, notebooks, tests
-pyyaml>=6.0
 numpy>=1.24.0
-matplotlib>=3.7.0
-jupyterlab>=4.0.0
-ipykernel>=6.20.0
+pyyaml>=6.0
 pytest>=7.0
